@@ -1,0 +1,17 @@
+{
+  "name": "health-history-ai",
+  "version": "1.0.0",
+  "description": "Um aplicativo para armazenar seu histórico de saúde e obter análises geradas por IA.",
+  "private": true,
+  "scripts": {
+    "build": "copyfiles index.html index.tsx App.tsx types.ts sw.js manifest.json icon.svg metadata.json components/**/* services/**/* utils/**/* www"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0",
+    "copyfiles": "^2.4.1",
+    "typescript": "^5.0.0"
+  }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Histórico de Saúde com IA</title>
+
+    <!-- PWA Manifest & Theme -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#2563eb" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <!-- Content Security Policy -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' https://cdn.tailwindcss.com https://aistudiocdn.com 'unsafe-inline';">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Support TailwindCSS dark mode
+      tailwind.config = {
+        darkMode: 'class',
+      }
+    </script>
+    
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^18.3.1/",
+    "react": "https://aistudiocdn.com/react@^18.3.1",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.27.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^18.3.1/",
+    "react-dom": "https://aistudiocdn.com/react-dom@^18.3.1",
+    "react-dom/client": "https://aistudiocdn.com/react-dom@^18.3.1/client",
+    "@capacitor/cli": "https://aistudiocdn.com/@capacitor/cli@^7.4.4"
+  }
+}
+</script>
+<style>
+    .highlight-record {
+      transition: box-shadow 0.5s ease-in-out, transform 0.3s ease-in-out;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.6);
+      transform: scale(1.01);
+    }
+    /* Print styles for PDF export */
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print {
+        display: none !important;
+      }
+      @page {
+        size: A4;
+        margin: 1.5cm;
+      }
+      .print-container {
+        padding: 0;
+        box-shadow: none;
+        border: none;
+      }
+    }
+    /* Animation for PWA install banner */
+    @keyframes slide-up {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slide-up 0.5s ease-out;
+    }
+  </style>
+</head>
+  <body class="bg-slate-50 dark:bg-slate-900">
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

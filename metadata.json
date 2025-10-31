@@ -1,0 +1,7 @@
+{
+  "name": "Copy of Histórico de Saúde com IA",
+  "description": "Um aplicativo para armazenar seu histórico de saúde, fazer upload de arquivos de exames e obter análises geradas por IA para uma melhor compreensão.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

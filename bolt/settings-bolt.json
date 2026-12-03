@@ -1,0 +1,11 @@
+{
+  "statusLine": { "type": "command", "command": "~/.bolt/status.sh", "refreshInterval": 1 },
+  "hooks": {
+    "SessionStart":       [ { "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh ocioso" } ] } ],
+    "UserPromptSubmit":   [ { "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh pensando" } ] } ],
+    "PreToolUse":         [ { "matcher": "*", "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh trabalhando" } ] } ],
+    "PostToolUseFailure": [ { "matcher": "*", "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh erro" } ] } ],
+    "Notification":       [ { "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh esperando" } ] } ],
+    "Stop":               [ { "hooks": [ { "type": "command", "command": "~/.bolt/bolt.sh pronto" } ] } ]
+  }
+}

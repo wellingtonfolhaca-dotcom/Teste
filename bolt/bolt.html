@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolt — mascote 100% SVG</title>
+<style>
+:root{--fundo:#FAF9F5;--tinta:#2B2A27;--suave:#77736A;--linha:#E6E2D8;--destaque:#D97757;--cartao:#FFFFFF}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--fundo);color:var(--tinta);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 56px}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);margin:18px 0 8px;font-weight:600}
+.sub{color:var(--suave)}
+.palco{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;margin-top:8px}
+@media (max-width:780px){.palco{grid-template-columns:1fr}}
+.cena{padding-top:70px;display:flex;justify-content:center}
+#stage{width:100%;max-width:460px;display:block;overflow:visible;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.painel{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:14px}
+.painel h2:first-child{margin-top:0}
+.linha{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:13px;color:var(--tinta);background:var(--cartao);border:1px solid var(--linha);border-radius:999px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:#cfc9bb}
+button:focus-visible{outline:2px solid var(--destaque);outline-offset:2px}
+button.on{background:var(--tinta);color:#fff;border-color:var(--tinta)}
+.anim button{display:flex;flex-direction:column;align-items:flex-start;border-radius:12px;padding:7px 12px}
+.anim code{font:11px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--suave)}
+.anim button.on code{color:#d9d6ce}
+input[type=range]{width:100%;accent-color:var(--destaque)}
+.formula{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--suave);margin-top:6px}
+.formula b{color:var(--tinta)}
+.diagrama{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.diagrama span.no{padding:4px 8px;border-radius:8px;border:1px solid var(--linha);color:var(--suave)}
+.diagrama span.no.on{background:var(--destaque);border-color:var(--destaque);color:#fff}
+.diagrama .seta{color:#bdb7a9}
+.estado-atual{margin-top:8px;color:var(--suave);font-size:12px}
+.estado-atual b{color:var(--tinta)}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grade button{border-radius:12px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
+.grade svg{width:100%;max-width:96px;height:auto}
+.baixar{background:var(--destaque);border-color:var(--destaque);color:#fff;font-weight:600}
+.baixar:hover{border-color:#b9603f}
+footer{margin-top:28px;color:var(--suave);font-size:12px}
+/* modo janela: so o mascote, fundo transparente */
+body.janela{background:transparent;overflow:hidden}
+body.janela main>*:not(.palco){display:none}
+body.janela main{padding:0;max-width:none}
+body.janela .palco{display:block;margin:0}
+body.janela .painel{display:none}
+body.janela .cena{padding:0;height:100vh;align-items:center}
+body.janela #stage{max-width:none;width:auto;height:100vh}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bolt</h1>
+    <span class="sub">mascote 100% SVG + JavaScript · 0 imagens · 16 expressões · 6 roupas · 7 estados</span>
+  </header>
+
+  <section class="palco">
+    <div class="cena" id="cena"></div>
+    <aside class="painel">
+      <h2>Estado</h2>
+      <div class="linha" id="estados"></div>
+      <div class="diagrama" id="diagrama"></div>
+      <div class="estado-atual">setEstado(<b id="estadoNome">'ocioso'</b>) · expressão <b id="exprNome">Idle</b></div>
+
+      <h2>Forma (superelipse)</h2>
+      <input type="range" id="n" min="2" max="7" step="0.1" value="3.2" aria-label="Expoente n da superelipse">
+      <div class="linha" id="presetsN" style="margin-top:6px"></div>
+      <div class="formula" id="formula"></div>
+
+      <h2>Exportar</h2>
+      <button class="baixar" id="baixar">Baixar SVG</button>
+    </aside>
+  </section>
+
+  <h2>Expressões (16)</h2>
+  <div class="linha" id="exprs"></div>
+
+  <h2>Roupas (6)</h2>
+  <div class="linha" id="roupas"></div>
+
+  <h2>Animações (6)</h2>
+  <div class="linha anim" id="anims"></div>
+
+  <h2>Grade 4 × 4</h2>
+  <div class="grade" id="grade"></div>
+
+  <footer>Clique no Bolt para achatar (ou para responder quando ele está esperando). <code>window.setEstado('pensando')</code> controla de fora; abra com <code>?janela</code> para seguir o <code>estado.json</code> do Claude Code.</footer>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Marca ---------- */
+const NOME = 'Bolt';
+const COR_CORPO = '#F5F4F0';
+const DESTAQUE = '#D97757';
+const COR2 = '#4A90D9';
+
+/* ---------- Geometria ---------- */
+const CX = 150, CY = 170, A = 110, B = 92, BASE = CY + B; // corpo 220 x 184
+const VISOR = { x: 70, y: 120, w: 160, h: 100, rx: 39 };
+const L = 118, R = 182, Y = 170; // centros dos olhos
+
+// Superelipse |x/a|^n + |y/b|^n = 1 virando o atributo d de um path SVG
+function superelipse(a, b, n, cx = 0, cy = 0, passos = 96) {
+  const pts = [];
+  for (let i = 0; i < passos; i++) {
+    const t = (i / passos) * 2 * Math.PI;
+    const c = Math.cos(t), s = Math.sin(t);
+    const x = cx + a * Math.sign(c) * Math.pow(Math.abs(c), 2 / n);
+    const y = cy + b * Math.sign(s) * Math.pow(Math.abs(s), 2 / n);
+    pts.push(x.toFixed(1) + ' ' + y.toFixed(1));
+  }
+  return 'M' + pts.join(' L') + ' Z';
+}
+
+/* ---------- Olhos: 16 expressões ---------- */
+const W = '#FFFFFF', ROSA = '#FF7AB6', VERM = '#FF5A5A', AMAR = '#FFD23F', VERDE = '#3DDC84';
+const pilula = (cx, cy, w = 18, h = 40, c = W) =>
+  `<rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="${w / 2}" fill="${c}"/>`;
+const traco = (d, c = W, sw = 8) =>
+  `<path d="${d}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ambos = f => f(L, -1) + f(R, 1);
+const f1 = v => v.toFixed(1);
+
+function espiral(cx, cy, s) {
+  let d = '';
+  const voltas = 2.4, passos = 64;
+  for (let i = 0; i <= passos; i++) {
+    const t = i / passos, ang = s * t * voltas * 2 * Math.PI, r = 1.5 + t * 15;
+    d += (i ? ' L' : 'M') + f1(cx + r * Math.cos(ang)) + ' ' + f1(cy + r * Math.sin(ang));
+  }
+  return d;
+}
+function estrela(cx, cy, ro = 19, ri = 8) {
+  const p = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? ri : ro, a = -Math.PI / 2 + i * Math.PI / 5;
+    p.push(f1(cx + r * Math.cos(a)) + ',' + f1(cy + r * Math.sin(a)));
+  }
+  return `<polygon points="${p.join(' ')}" fill="${AMAR}" stroke="${AMAR}" stroke-width="3" stroke-linejoin="round"/>`;
+}
+const arcoCima = cx => traco(`M${cx - 16} ${Y + 6} Q${cx} ${Y - 20} ${cx + 16} ${Y + 6}`);
+
+const EXPR = {
+  Idle:       () => pilula(L, Y) + pilula(R, Y),
+  Happy:      () => ambos(arcoCima),
+  Love:       () => ambos(cx => `<path d="M${cx} ${Y + 15} C${cx - 24} ${Y} ${cx - 17} ${Y - 20} ${cx} ${Y - 8} C${cx + 17} ${Y - 20} ${cx + 24} ${Y} ${cx} ${Y + 15} Z" fill="${ROSA}"/>`),
+  Wow:        () => ambos(cx => `<circle cx="${cx}" cy="${Y}" r="15" fill="none" stroke="${W}" stroke-width="7"/>`),
+  Sleepy:     () => ambos(cx => traco(`M${cx - 16} ${Y} Q${cx} ${Y + 14} ${cx + 16} ${Y}`, W, 7)),
+  Thinking:   () => pilula(L + 10, Y - 14, 16, 30) + pilula(R + 10, Y - 14, 16, 30),
+  Error:      () => ambos(cx => traco(`M${cx - 12} ${Y - 12} L${cx + 12} ${Y + 12} M${cx + 12} ${Y - 12} L${cx - 12} ${Y + 12}`, VERM, 8)),
+  Dizzy:      () => ambos((cx, s) => traco(espiral(cx, Y, s), W, 4.5)),
+  Angry:      () => ambos((cx, s) => `<path d="M${cx + 8 * s} ${Y - 16} L${cx - 8 * s} ${Y - 4} L${cx - 8 * s} ${Y + 16} L${cx + 8 * s} ${Y + 16} Z" fill="${W}" stroke="${W}" stroke-width="6" stroke-linejoin="round"/>`),
+  Wink:       () => arcoCima(L) + pilula(R, Y),
+  Starstruck: () => estrela(L, Y) + estrela(R, Y),
+  Working:    () => [118, 150, 182].map((x, i) => `<circle class="ponto" cx="${x}" cy="${Y}" r="9" fill="${W}"/>`).join(''),
+  Done:       () => ambos(cx => traco(`M${cx - 14} ${Y + 1} L${cx - 4} ${Y + 11} L${cx + 15} ${Y - 11}`, VERDE, 8)),
+  Sad:        () => pilula(L, Y + 8, 18, 28) + pilula(R, Y + 8, 18, 28) +
+                    `<path d="M${L - 4} ${Y + 24} C${L - 11} ${Y + 34} ${L - 10} ${Y + 40} ${L - 4} ${Y + 40} C${L + 2} ${Y + 40} ${L + 3} ${Y + 34} ${L - 4} ${Y + 24} Z" fill="#8FD3FF"/>`,
+  Meh:        () => `<g opacity=".55">${ambos(cx => traco(`M${cx - 14} ${Y + 16} L${cx + 14} ${Y + 16}`, W, 4))}</g>`,
+  Focus:      () => ambos(cx => traco(`M${cx - 11} ${Y} L${cx + 11} ${Y}`, W, 8)),
+};
+const NOMES_EXPR = Object.keys(EXPR);
+
+/* ---------- Roupas: 6 grupos SVG ---------- */
+const lerp = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+const ROUPAS = {
+  festa: { nome: 'Festa', svg: () => {
+    const Lp = [114, 88], Rp = [186, 88], Ap = [160, 8];
+    const faixa = (a, b) => {
+      const pts = [lerp(Lp, Ap, a), lerp(Rp, Ap, a), lerp(Rp, Ap, b), lerp(Lp, Ap, b)];
+      return `<polygon points="${pts.map(q => q.map(f1).join(',')).join(' ')}" fill="${COR2}"/>`;
+    };
+    return `<g id="roupa-festa"><polygon points="114,88 186,88 160,8" fill="${DESTAQUE}" stroke="#B85F42" stroke-width="2" stroke-linejoin="round"/>${faixa(.14, .27)}${faixa(.42, .55)}${faixa(.7, .8)}<ellipse cx="150" cy="88" rx="38" ry="5" fill="#B85F42" opacity=".35"/><circle cx="160" cy="8" r="10" fill="${AMAR}" stroke="#E0B000" stroke-width="2"/></g>`;
+  }},
+  capelo: { nome: 'Capelo', svg: () =>
+    `<g id="roupa-capelo"><path d="M110 96 L110 68 Q150 58 190 68 L190 96 Q150 86 110 96 Z" fill="#23232B"/><polygon points="150,36 230,58 150,80 70,58" fill="#2E2E38" stroke="#1A1A20" stroke-width="2" stroke-linejoin="round"/><circle cx="150" cy="58" r="5" fill="#D9A520"/><path d="M150 58 L212 64 L212 98" fill="none" stroke="#D9A520" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="206" y="96" width="12" height="20" rx="4" fill="#D9A520"/></g>` },
+  fone: { nome: 'Fone', svg: () =>
+    `<g id="roupa-fone"><path d="M40 150 C40 30 260 30 260 150" fill="none" stroke="#2A2A30" stroke-width="12" stroke-linecap="round"/><rect x="22" y="140" width="34" height="60" rx="15" fill="#2A2A30"/><rect x="244" y="140" width="34" height="60" rx="15" fill="#2A2A30"/><rect x="31" y="156" width="16" height="28" rx="8" fill="${DESTAQUE}"/><rect x="253" y="156" width="16" height="28" rx="8" fill="${DESTAQUE}"/></g>` },
+  coroa: { nome: 'Coroa', svg: () =>
+    `<g id="roupa-coroa"><polygon points="104,96 104,54 117,74 127,44 139,72 150,34 161,72 173,44 183,74 196,54 196,96" fill="#F4BE2C" stroke="#C99212" stroke-width="3" stroke-linejoin="round"/><circle cx="127" cy="84" r="5" fill="#E0474C"/><circle cx="150" cy="82" r="6" fill="#3B82F6"/><circle cx="173" cy="84" r="5" fill="#22B573"/></g>` },
+  gorro: { nome: 'Gorro', svg: p => {
+    let nerv = '';
+    for (let x = 100; x <= 200; x += 12) nerv += `<rect x="${x - 2}" y="36" width="4" height="70" rx="2" fill="#2F64B8"/>`;
+    return `<g id="roupa-gorro"><defs><clipPath id="${p}-clipgorro"><path d="M90 104 C88 30 212 30 210 104 Z"/></clipPath></defs><path d="M90 104 C88 30 212 30 210 104 Z" fill="#3E7BD6"/><g clip-path="url(#${p}-clipgorro)">${nerv}</g><rect x="84" y="88" width="132" height="22" rx="11" fill="#2E5FAE"/><circle cx="150" cy="44" r="14" fill="#FFFFFF" stroke="#E3E3E3" stroke-width="2"/></g>`;
+  }},
+  chef: { nome: 'Chef', svg: () =>
+    `<g id="roupa-chef"><circle cx="120" cy="54" r="22" fill="#FFFFFF" stroke="#E3E0D8" stroke-width="2"/><circle cx="180" cy="54" r="22" fill="#FFFFFF" stroke="#E3E0D8" stroke-width="2"/><circle cx="150" cy="40" r="27" fill="#FFFFFF" stroke="#E3E0D8" stroke-width="2"/><rect x="106" y="62" width="88" height="32" rx="6" fill="#FFFFFF" stroke="#E3E0D8" stroke-width="2"/><path d="M122 70 V88 M150 70 V88 M178 70 V88" stroke="#ECE9E1" stroke-width="3" stroke-linecap="round"/></g>` },
+};
+
+/* ---------- Montagem do SVG (mesma fonte para palco, grade e exportação) ---------- */
+function montarSVG({ expr = 'Idle', roupa = null, n = 3.2, p = 'b', vivo = false, viewBox = '-20 -50 340 360' }) {
+  const parafuso = x => `<circle cx="${x}" cy="${CY}" r="13" fill="#D6D1C4" stroke="#B3AD9E" stroke-width="2"/><path d="M${x - 6} ${CY} H${x + 6}" stroke="#A39D8E" stroke-width="2.5" stroke-linecap="round"/>`;
+  const zz = vivo ? `<g id="${p}-zz" opacity="0">${[0, 1, 2].map(i => `<path class="z" d="M0 0 H12 L0 14 H12" fill="none" stroke="${DESTAQUE}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</g>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"${vivo ? ` id="stage" role="img" aria-label="${NOME}, o mascote"` : ''}>
+<defs>
+<radialGradient id="${p}-grad" cx="38%" cy="28%" r="85%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="${COR_CORPO}"/><stop offset="1" stop-color="#D9D4C8"/></radialGradient>
+<radialGradient id="${p}-somb"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<linearGradient id="${p}-visor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26262C"/><stop offset="1" stop-color="#121215"/></linearGradient>
+<filter id="${p}-glow" filterUnits="userSpaceOnUse" x="60" y="110" width="180" height="120"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="${p}-glowA" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="${p}-clipvisor"><rect x="${VISOR.x}" y="${VISOR.y}" width="${VISOR.w}" height="${VISOR.h}" rx="${VISOR.rx}"/></clipPath>
+</defs>
+<ellipse id="${p}-sombra" cx="${CX}" cy="${BASE + 16}" rx="96" ry="12" fill="url(#${p}-somb)"/>
+<g id="${p}-mover"><g id="${p}-corpo">
+<g id="${p}-antena"${roupa ? ' display="none"' : ''}><path d="M150 82 V50" stroke="#B9B4A8" stroke-width="5" stroke-linecap="round"/><circle id="${p}-luz" cx="150" cy="44" r="9" fill="${DESTAQUE}" filter="url(#${p}-glowA)"/></g>
+${parafuso(CX - A)}${parafuso(CX + A)}
+<path id="${p}-body" d="${superelipse(A, B, n, CX, CY)}" fill="url(#${p}-grad)" stroke="#D8D3C6" stroke-width="2"/>
+<rect x="${VISOR.x}" y="${VISOR.y}" width="${VISOR.w}" height="${VISOR.h}" rx="${VISOR.rx}" fill="url(#${p}-visor)"/>
+<path d="M98 128 Q150 121 202 128" fill="none" stroke="#FFFFFF" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
+<g clip-path="url(#${p}-clipvisor)"><g id="${p}-olhos" filter="url(#${p}-glow)">${EXPR[expr]()}</g></g>
+<g id="${p}-roupas">${roupa ? ROUPAS[roupa].svg(p) : ''}</g>
+</g></g>
+${zz}
+</svg>`;
+}
+
+/* ---------- Palco ---------- */
+const JANELA = new URLSearchParams(location.search).has('janela');
+if (JANELA) document.body.classList.add('janela');
+const cena = document.getElementById('cena');
+cena.innerHTML = montarSVG({ vivo: true, viewBox: JANELA ? '-20 -150 340 460' : '-20 -50 340 360' });
+const $ = id => document.getElementById(id);
+const el = {
+  svg: $('stage'), mover: $('b-mover'), corpo: $('b-corpo'), body: $('b-body'), olhos: $('b-olhos'),
+  roupas: $('b-roupas'), antena: $('b-antena'), luz: $('b-luz'), sombra: $('b-sombra'), zz: $('b-zz'),
+};
+
+/* ---------- Estado visual ---------- */
+let exprAtual = 'Idle', exprAlvo = 'Idle', trocaT0 = -1;
+let roupaAtual = null, roupaT0 = -1;
+let nAtual = 3.2;
+let antenaHz = 1, respAmp = 0.015, respHz = 0.5, dormindo = false;
+
+const rm = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = rm.matches;
+rm.addEventListener?.('change', e => { RM = e.matches; });
+
+/* ---------- Easing e mola ---------- */
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeIn = t => t * t * t;
+const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutBack = t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+
+const mola = { sx: 1, sy: 1, vx: 0, vy: 0, k: 180, c: 12 };
+function impulso(sx, sy) { mola.sx = sx; mola.sy = sy; mola.vx = 0; mola.vy = 0; }
+const aterrissar = (q = .14) => impulso(1 + q, 1 - q);
+
+/* ---------- Animações ---------- */
+let acao = null; // { nome, dur, t0, passo(t) -> {x,y,rot,tilt}, fim() }
+const ACOES = {
+  hop: { chamada: 'hop(height: 90, squash: .14)', rotulo: 'Pulo', criar: () => {
+    impulso(.94, 1.08);
+    return { dur: .7, passo: t => ({ y: t < .35 ? 90 * easeOut(t / .35) : 90 * (1 - easeIn((t - .35) / .35)) }), fim: () => aterrissar(.14) };
+  }},
+  spin: { chamada: 'rotate(360, ease: inOut)', rotulo: 'Giro', criar: () =>
+    ({ dur: .8, passo: t => ({ rot: 360 * easeInOut(t / .8) }) }) },
+  squish: { chamada: 'squish(x: 1.18, y: .84)', rotulo: 'Achatar', criar: () => {
+    impulso(1.18, .84);
+    return { dur: .6, passo: () => ({}) };
+  }},
+  nod: { chamada: 'nod(angle: 10, times: 2)', rotulo: 'Aceno', criar: () =>
+    ({ dur: 1, passo: t => ({ tilt: 10 * Math.sin(Math.PI * ((t / .5) % 1)) }) }) },
+  dance: { chamada: 'dance(sway: 30, tilt: 12)', rotulo: 'Dança', criar: () => {
+    let batida = 0;
+    return { dur: 2, passo: t => {
+      const b = Math.floor(t / .5);
+      if (b !== batida) { batida = b; aterrissar(.07); }
+      const s = Math.sin(Math.PI * t / .5);
+      return { x: 30 * Math.sin(Math.PI * t), tilt: 12 * Math.sin(Math.PI * t), y: 12 * Math.abs(s) };
+    }, fim: () => aterrissar(.14) };
+  }},
+  sleep: { chamada: 'breathe(scale: .03, rate: .5)', rotulo: 'Dormir', criar: null },
+};
+function tocar(nome) {
+  if (nome === 'sleep') { setEstado('dormindo'); return; }
+  if (RM) return; // movimento reduzido: só pisca e troca de cara
+  const a = ACOES[nome].criar();
+  acao = { nome, t0: performance.now(), ...a };
+  marcarAnim(nome);
+}
+
+/* ---------- Expressão e roupa ---------- */
+function trocaExpr(nome) {
+  if (!EXPR[nome] || nome === exprAlvo) return;
+  exprAlvo = nome;
+  if (RM) { exprAtual = nome; el.olhos.innerHTML = EXPR[nome](); trocaT0 = -1; }
+  else trocaT0 = performance.now();
+  $('exprNome').textContent = nome;
+  marcar('exprs', nome);
+}
+function trocaRoupa(id) {
+  roupaAtual = id;
+  el.roupas.innerHTML = id ? ROUPAS[id].svg('b') : '';
+  el.antena.style.display = id ? 'none' : '';
+  roupaT0 = id && !RM ? performance.now() : -1;
+  marcar('roupas', id || 'nenhuma');
+}
+function trocaN(n) {
+  nAtual = Math.round(n * 10) / 10;
+  el.body.setAttribute('d', superelipse(A, B, nAtual, CX, CY));
+  $('n').value = nAtual;
+  $('formula').innerHTML = `|x/110|<sup>n</sup> + |y/92|<sup>n</sup> = 1 · <b>n = ${nAtual.toFixed(1)}</b><br>2a = 220 · 2b = 184 · visor rx 39 · parafuso r 13`;
+  marcar('presetsN', String(nAtual));
+}
+
+/* ---------- Máquina de estados ---------- */
+const ESTADOS = {
+  ocioso:      { expr: 'Idle',     hz: 1,    resp: .015 },
+  pensando:    { expr: 'Thinking', hz: 2,    resp: .01 },
+  trabalhando: { expr: 'Working',  hz: 1.5,  resp: .008 },
+  pronto:      { expr: 'Done',     hz: 1,    resp: .015, entrar: () => tocar('hop'), depois: ['ocioso', 3000] },
+  erro:        { expr: 'Error',    hz: 3,    resp: .008, entrar: () => tocar('squish') },
+  esperando:   { expr: 'Wow',      hz: 1,    resp: .01,  entrar: () => tocar('nod'), repetir: ['nod', 2600] },
+  dormindo:    { expr: 'Sleepy',   hz: .25,  resp: .03,  zz: true },
+};
+let estado = 'ocioso', timers = [];
+function setEstado(nome) {
+  if (!ESTADOS[nome]) nome = 'ocioso';
+  timers.forEach(t => clearTimeout(t) || clearInterval(t)); timers = [];
+  estado = nome;
+  const e = ESTADOS[nome];
+  antenaHz = e.hz; respAmp = e.resp; dormindo = !!e.zz;
+  trocaExpr(e.expr);
+  e.entrar?.();
+  if (e.depois) timers.push(setTimeout(() => setEstado(e.depois[0]), e.depois[1]));
+  if (e.repetir) timers.push(setInterval(() => tocar(e.repetir[0]), e.repetir[1]));
+  if (nome === 'ocioso') timers.push(setTimeout(() => setEstado('dormindo'), 5 * 60 * 1000));
+  $('estadoNome').textContent = `'${nome}'`;
+  marcar('estados', nome);
+  document.querySelectorAll('#diagrama .no').forEach(n => n.classList.toggle('on', n.dataset.k === nome));
+  return nome;
+}
+window.setEstado = setEstado;
+window.bolt = { setEstado, tocar, trocaExpr, trocaRoupa, trocaN };
+
+/* ---------- Laço de animação ---------- */
+let ultimo = performance.now();
+function quadro(agora) {
+  const dt = Math.min(.05, (agora - ultimo) / 1000); ultimo = agora;
+  const seg = agora / 1000;
+
+  // ação em curso
+  let m = { x: 0, y: 0, rot: 0, tilt: 0 };
+  if (acao) {
+    const t = (agora - acao.t0) / 1000;
+    if (t >= acao.dur) { acao.fim?.(); acao = null; marcarAnim(null); }
+    else Object.assign(m, acao.passo(t));
+  }
+
+  // mola amortecida (rigidez 180, amortecimento 12)
+  for (const [s, v] of [['sx', 'vx'], ['sy', 'vy']]) {
+    const a = -mola.k * (mola[s] - 1) - mola.c * mola[v];
+    mola[v] += a * dt; mola[s] += mola[v] * dt;
+  }
+
+  // respiração
+  const b = RM ? 0 : respAmp * Math.sin(2 * Math.PI * respHz * seg);
+  const sx = mola.sx * (1 + b * .4), sy = mola.sy * (1 + b);
+
+  el.mover.setAttribute('transform', `translate(${f1(m.x)} ${f1(-m.y)}) rotate(${f1(m.rot)} ${CX} ${CY})`);
+  el.corpo.setAttribute('transform', `translate(${CX} ${BASE}) rotate(${f1(m.tilt)}) scale(${sx.toFixed(4)} ${sy.toFixed(4)}) translate(${-CX} ${-BASE})`);
+
+  // sombra encolhe quando sobe
+  const k = 1 - Math.min(m.y, 120) / 90 * .45;
+  el.sombra.setAttribute('rx', f1(96 * k * sx));
+  el.sombra.setAttribute('cx', f1(CX + m.x));
+  el.sombra.setAttribute('opacity', k.toFixed(3));
+
+  // piscar (a cada 2 s, 0,18 s) + transição de expressão (120 ms)
+  let olho = 1;
+  const fase = agora % 2000;
+  if (fase < 180) olho = 1 - .9 * Math.sin(Math.PI * fase / 180);
+  if (trocaT0 >= 0) {
+    const p = (agora - trocaT0) / 120;
+    if (p >= .5 && exprAtual !== exprAlvo) { exprAtual = exprAlvo; el.olhos.innerHTML = EXPR[exprAtual](); }
+    if (p >= 1) trocaT0 = -1;
+    else olho = Math.min(olho, p < .5 ? 1 - .9 * (p / .5) : .1 + .9 * ((p - .5) / .5));
+  }
+  el.olhos.setAttribute('transform', `translate(0 ${Y}) scale(1 ${olho.toFixed(3)}) translate(0 ${-Y})`);
+
+  // pontos do Working acendendo em sequência
+  if (exprAtual === 'Working') {
+    const ph = (seg * 2.5) % 3;
+    el.olhos.querySelectorAll('.ponto').forEach((c, i) => {
+      const d = Math.min(Math.abs(ph - i), 3 - Math.abs(ph - i));
+      c.setAttribute('opacity', RM ? 1 : (.3 + .7 * Math.max(0, 1 - d)).toFixed(2));
+    });
+  }
+
+  // antena pulsando
+  const pulso = RM ? 1 : .5 + .5 * Math.sin(2 * Math.PI * antenaHz * seg);
+  el.luz.setAttribute('r', f1(8 + 2.5 * pulso));
+  el.luz.setAttribute('opacity', (.6 + .4 * pulso).toFixed(2));
+
+  // roupa caindo de cima (0,25 s)
+  if (roupaT0 >= 0) {
+    const p = Math.min(1, (agora - roupaT0) / 250);
+    el.roupas.setAttribute('transform', `translate(0 ${f1(-60 * (1 - easeOutBack(p)))})`);
+    el.roupas.setAttribute('opacity', Math.min(1, p * 2).toFixed(2));
+    if (p >= 1) roupaT0 = -1;
+  } else { el.roupas.removeAttribute('transform'); el.roupas.removeAttribute('opacity'); }
+
+  // zZ subindo
+  el.zz.setAttribute('opacity', dormindo ? 1 : 0);
+  if (dormindo) {
+    el.zz.querySelectorAll('.z').forEach((z, i) => {
+      const q = RM ? i / 3 : (seg * .35 + i / 3) % 1;
+      const s = .6 + q * .6;
+      z.setAttribute('transform', `translate(${f1(214 + q * 26)} ${f1(80 - q * 60)}) scale(${s.toFixed(2)})`);
+      z.setAttribute('opacity', (Math.sin(Math.PI * q)).toFixed(2));
+    });
+  }
+
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+
+/* ---------- Interface ---------- */
+function botao(alvo, chave, html, onclick, cls = '') {
+  const b = document.createElement('button');
+  b.innerHTML = html; b.dataset.k = chave; if (cls) b.className = cls;
+  b.addEventListener('click', onclick);
+  $(alvo).appendChild(b);
+  return b;
+}
+function marcar(alvo, chave) {
+  document.querySelectorAll(`#${alvo} button`).forEach(b => b.classList.toggle('on', b.dataset.k === chave));
+}
+function marcarAnim(nome) { marcar('anims', nome); }
+
+NOMES_EXPR.forEach(nm => botao('exprs', nm, nm, () => trocaExpr(nm)));
+botao('roupas', 'nenhuma', 'Nenhuma', () => trocaRoupa(null));
+Object.entries(ROUPAS).forEach(([id, r]) => botao('roupas', id, r.nome, () => trocaRoupa(id)));
+Object.entries(ACOES).forEach(([id, a]) => botao('anims', id, `${a.rotulo}<code>${a.chamada}</code>`, () => tocar(id)));
+const ROT_EST = { ocioso: 'Ocioso', pensando: 'Pensando', trabalhando: 'Trabalhando', pronto: 'Pronto', erro: 'Erro', esperando: 'Esperando', dormindo: 'Dormindo' };
+Object.keys(ESTADOS).forEach(k => botao('estados', k, ROT_EST[k], () => setEstado(k)));
+$('diagrama').innerHTML = ['ocioso', 'pensando', 'trabalhando', 'pronto']
+  .map(k => `<span class="no" data-k="${k}">${ROT_EST[k]}</span>`).join('<span class="seta">→</span>');
+
+[['Bolha', 2], [NOME, 3.2], ['Squircle', 4], ['Tijolo', 7]].forEach(([r, n]) => botao('presetsN', String(n), `${r} <small>n=${n}</small>`, () => trocaN(n)));
+$('n').addEventListener('input', e => trocaN(parseFloat(e.target.value)));
+
+NOMES_EXPR.forEach((nm, i) => {
+  const b = botao('grade', nm, montarSVG({ expr: nm, n: nAtual, p: 'g' + i, viewBox: '20 60 260 230' }) + `<span>${nm}</span>`, () => {
+    trocaExpr(nm); el.svg.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' });
+  });
+  b.querySelector('svg').setAttribute('aria-hidden', 'true');
+});
+
+el.svg.addEventListener('click', () => { if (estado === 'esperando') setEstado('ocioso'); else tocar('squish'); });
+
+$('baixar').addEventListener('click', () => {
+  const txt = montarSVG({ expr: exprAlvo, roupa: roupaAtual, n: nAtual, p: 'bolt' });
+  const url = URL.createObjectURL(new Blob([txt], { type: 'image/svg+xml' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `${NOME.toLowerCase()}-${exprAlvo.toLowerCase()}${roupaAtual ? '-' + roupaAtual : ''}.svg`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+trocaN(3.2);
+marcar('exprs', 'Idle'); marcar('roupas', 'nenhuma');
+setEstado('ocioso');
+
+/* ---------- Modo janela: segue o estado.json do Claude Code ---------- */
+if (JANELA) {
+  let chave = '';
+  async function puxar() {
+    try {
+      const r = await fetch('estado.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      const c = j.estado + '|' + j.t;
+      if (c !== chave) { chave = c; setEstado(j.estado); }
+    } catch (_) {
+      if (chave !== '-') { chave = '-'; setEstado('ocioso'); }
+    }
+  }
+  puxar(); setInterval(puxar, 500);
+}
+})();
+</script>
+</body>
+</html>
